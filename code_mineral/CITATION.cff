@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the accompanying article and archived software release."
+title: "Code for global critical mineral risk assessment and supply disruption simulations"
+type: software
+version: 1.0.0
+date-released: 2026-10-12
+authors:
+  - name: "Authors of the accompanying manuscript"
+license: MIT

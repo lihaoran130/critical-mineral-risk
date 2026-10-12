@@ -1,0 +1,17 @@
+name: critical-mineral-risk
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - geopandas
+  - matplotlib
+  - networkx
+  - numpy
+  - openpyxl
+  - pandas
+  - pillow
+  - powerlaw
+  - pyyaml
+  - scipy
+  - shapely
+  - pip

@@ -1,0 +1,11 @@
+geopandas
+matplotlib
+networkx
+numpy
+openpyxl
+pandas
+Pillow
+powerlaw
+PyYAML
+scipy
+shapely
