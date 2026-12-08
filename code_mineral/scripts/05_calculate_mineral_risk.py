@@ -1,10 +1,20 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 import pandas as pd
 import os
+
+
+def summarize_mineral_year(sheet_data):
+    required_columns = ['IN', 'HHI', 'distance', 'com_outer', 'competition',
+                        'Bilateral_pattern', 'MC', 'MV', 'RISKnew']
+    required_input = required_columns + ['import']
+    missing = [col for col in required_input if col not in sheet_data.columns]
+    if missing:
+        raise ValueError(f"缺少必要列: {', '.join(missing)}")
+
+    data = sheet_data.copy()
+    for column in ['IN', 'HHI', 'distance', 'com_outer',
+                   'competition', 'Bilateral_pattern']:
+        data[column] = data[column] * data['import']
+    return data[required_columns].sum()
 
 # 设置文件夹路径
 folder_path = 'data/processed/国家风险汇总标准化/'
@@ -25,17 +35,9 @@ for file in excel_files:
     # 遍历每个 sheet
     for sheet_name, sheet_data in excel_data.items():
         # 检查需要的列是否存在
-        required_columns = ['IN', 'HHI', 'distance', 'com_outer', 'competition', 'Bilateral_pattern', 'MC', 'MV',
-                            'RISK']
-        sheet_data['IN'] = sheet_data['IN'] * sheet_data['import']
-        sheet_data['HHI'] = sheet_data['HHI'] * sheet_data['import']
-        sheet_data['distance'] = sheet_data['distance'] * sheet_data['import']
-        sheet_data['com_outer'] = sheet_data['com_outer'] * sheet_data['import']
-        sheet_data['competition'] = sheet_data['competition'] * sheet_data['import']
-        sheet_data['Bilateral_pattern'] = sheet_data['Bilateral_pattern'] * sheet_data['import']
-        if all(col in sheet_data.columns for col in required_columns):
+        try:
             # 计算指定列的和
-            sum_values = sheet_data[required_columns].sum()
+            sum_values = summarize_mineral_year(sheet_data)
 
             # 将结果转换为 DataFrame 并添加 sheet 名
             result = sum_values.to_frame().T  # 转换为单行 DataFrame
@@ -43,8 +45,8 @@ for file in excel_files:
 
             # 合并到总结果中
             combined_result = pd.concat([combined_result, result], ignore_index=True)
-        else:
-            print(f"Warning: Sheet '{sheet_name}' does not contain all required columns.")
+        except ValueError as exc:
+            print(f"Warning: Sheet '{sheet_name}' {exc}")
 
 
     # 生成新的文件名，去掉"标准化_"和"output"，并添加"risk"

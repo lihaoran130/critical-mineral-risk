@@ -1,8 +1,3 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 import pandas as pd
 import os
 import numpy as np
@@ -18,6 +13,12 @@ print(min_values)
 # 定义标准化函数
 def normalize(column, min_value, max_value):
     return (column - min_value) / (max_value - min_value)
+
+
+def calculate_risknew(sheet_data):
+    result = sheet_data.copy()
+    result['RISKnew'] = (result['MC'] + result['MV']) / 2
+    return result.drop(columns=['RISK'], errors='ignore')
 
 
 # 读取目标文件夹路径
@@ -67,7 +68,7 @@ for file in excel_files:
                 sheet_data['MC'] = (sheet_data['com_outer'] * sheet_data['import'] +
                                     sheet_data['competition'] * sheet_data['import'] +
                                     sheet_data['Bilateral_pattern'] * sheet_data['import']) / 3
-                sheet_data['RISK'] = np.sqrt(sheet_data['MC'] * sheet_data['MV'])
+                sheet_data = calculate_risknew(sheet_data)
                 # 将处理后的数据写入新文件的对应sheet
                 sheet_data.to_excel(writer, sheet_name=sheet_name, index=False)
                 # 标记有sheet被写入

@@ -1,8 +1,3 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 # -*- coding: utf-8 -*-
 """附图3a：2023年主要高风险国家的21种关键矿产Risk热图。
 
@@ -22,7 +17,7 @@ TEXT_SIZE = 8
 YEAR = 2023
 
 BASE_INPUT = Path(
-    "data/processed"
+    r"data/processed"
 )
 RISK_DATA_FILE = BASE_INPUT / "贸易量风险合并结果-合并标准化.xlsx"
 MINERAL_RISK_FOLDER = BASE_INPUT / "国家风险汇总标准化"
@@ -30,7 +25,7 @@ OUTPUT_FOLDER = Path(r"outputs/figures/")
 
 TOP16 = [
     "DEU", "ARE", "CHN", "KOR", "JPN", "MYS", "IDN", "NLD",
-    "TUR", "FRA", "ESP", "BEL", "IND", "CAN", "USA", "GBR",
+    "TUR", "FRA", "ESP", "ITA", "IND", "CAN", "USA", "GBR",
 ]
 
 # 用户指定的固定矿产展示顺序。

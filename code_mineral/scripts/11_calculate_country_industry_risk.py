@@ -1,8 +1,3 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 import os
 import pandas as pd
 from collections import defaultdict
@@ -16,7 +11,10 @@ years = [str(y) for y in range(2000, 2024)]
 # 各产业矿种列表
 solar_hs = [8112, 280490, 261610, 280450, 2609, 8107, 2604, 250510, 2608, 2606, 2603, 2601, 2607]
 wind_hs  = [2610, 2605, 2613, 2846, 2602, 2608, 2606, 2603, 2601, 2607]
-evs_hs   = [2504, 283691, 2614, 2846, 2602, 2604, 250510, 2606, 2603, 2601, 2607]
+evs_hs = [
+    2504, 283691, 2614, 2846, 2602, 2604, 2605,
+    250510, 2606, 2603, 2601, 2607
+]
 
 industry_map = {
     'solar': solar_hs,

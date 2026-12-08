@@ -1,8 +1,3 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 import pandas as pd
 import networkx as nx
 import os
@@ -51,7 +46,10 @@ mineralHS_list = [2504,2601,2602,2603,2604,2605,2606,2607,2608,2609,
                   2610,2613,2614,2846,8107,8112,261610,280450,250510,280490,283691]
 solar = [8112,280490,261610,280450,2609,8107,2604,250510,2608,2606,2603,2601,2607]
 wind  = [2610,2605,2613,2846,2602,2608,2606,2603,2601,2607]
-evs   = [2504,283691,2614,2846,2602,2604,250510,2606,2603,2601,2607]
+evs = [
+    2504, 283691, 2614, 2846, 2602, 2604, 2605,
+    250510, 2606, 2603, 2601, 2607
+]
 
 # === 指标计算函数 ===
 def compute_metrics(G, orig_in, orig_out, nodes):
@@ -120,11 +118,13 @@ for mineralHS in mineralHS_list:
     df_data = df_raw.drop(columns=['ProductCode','ReporterName','PartnerName','Year','TradeFlowName'], errors='ignore')
 
     G0 = nx.from_pandas_edgelist(df_data, 'PartnerISO3','ReporterISO3',['weight'], create_using=nx.DiGraph())
-    # 清洗：去除 FRE，HKG/MAC 合并到 CHN，自环与零权重
+    # 清洗：去除 FRE，并按原方法在建图后将 HKG、MAC 并入 CHN
     for iso in ['FRE']:
         if iso in G0: G0.remove_node(iso)
-    for old in ['HKG','MAC']:
-        if old in G0: G0 = nx.relabel_nodes(G0, {old:'CHN'})
+    if 'HKG' in G0:
+        G0 = nx.relabel_nodes(G0, {'HKG': 'CHN'})
+    if 'MAC' in G0:
+        G0 = nx.relabel_nodes(G0, {'MAC': 'CHN'})
     for u,v,d in list(G0.edges(data=True)):
         if d['weight']==0 or u==v:
             G0.remove_edge(u,v)

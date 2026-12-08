@@ -1,8 +1,3 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 import os
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -20,7 +15,13 @@ data_file = os.path.join(input_folder, '2000-2023_矿产和产业.xlsx')
 
 # === Read data ===
 risk_data = pd.read_excel(risk_data_file, sheet_name="Sheet1", engine='openpyxl')
-minerals = risk_data['Mineral'].unique()
+
+# 与图3保持一致的固定矿产顺序，避免因输入数据中的首次出现顺序变化而改变颜色
+MINERAL_COLOR_ORDER = [
+    'Co', 'Si', 'Gr', 'Ga+', 'RE', 'Cr', 'Li', 'Sn', 'Al', 'Ag', 'Ni',
+    'Te', 'Fe', 'Mn', 'Ti', 'Se', 'Cu', 'Mo', 'Cd', 'Zn', 'Pb'
+]
+minerals = MINERAL_COLOR_ORDER
 
 # 配色
 c1 = plt.get_cmap('tab20').colors
@@ -38,8 +39,11 @@ name2hs = {v: k for k, v in hs2name.items()}
 
 # === Industry HS sets ===
 solar_hs = {8112, 280490, 261610, 280450, 2609, 8107, 2604, 250510, 2608, 2606, 2603, 2601, 2607}
-wind_hs = {261000, 2605, 2613, 2846, 2602, 2608, 2606, 2603, 2601, 2607}
-evs_hs = {2504, 283691, 2614, 2846, 2602, 2604, 250510, 2606, 2603, 2601, 2607}
+wind_hs = {2610, 2605, 2613, 2846, 2602, 2608, 2606, 2603, 2601, 2607}
+evs_hs = [
+    2504, 283691, 2614, 2846, 2602, 2604, 2605,
+    250510, 2606, 2603, 2601, 2607
+]
 industry_hs = {'solar': solar_hs, 'wind': wind_hs, 'evs': evs_hs}
 
 # === Style ===
@@ -148,7 +152,7 @@ def draw_sankey(ax, industry_data, industry_name, mineral_colors, title, industr
     x_positions = np.linspace(x_start, x_end, n_years)
 
     # === 纵轴固定范围 ===
-    y_min, y_max = 0, 0.3  # 调整范围以适应差值
+    y_min, y_max = 0, 0.4  # 调整范围以适应差值
 
     # === 构建每年矿产的纵向布局 ===
     mineral_y_positions = {}
@@ -269,16 +273,64 @@ def draw_sankey(ax, industry_data, industry_name, mineral_colors, title, industr
     if years[0] in mineral_y_positions:
         for mineral_name, pos_info in mineral_y_positions[years[0]].items():
             y_center = pos_info['y_center']
-            ax.text(x_start - 0.02, y_center, mineral_name,
+            if industry_name == 'solar' and mineral_name in {'Fe', 'Ga+'}:
+                # 图 b 左侧 Fe 和 Ga+ 用短引线错开标注。
+                label_y = {'Fe': 0.018, 'Ga+': 0.006}[mineral_name]
+                ax.annotate(
+                    mineral_name,
+                    xy=(x_start - node_width / 2, y_center),
+                    xytext=(x_start - 0.035, label_y),
                     fontsize=7, va='center', ha='right', color='black',
-                    family='Arial', zorder=4)
+                    family='Arial', zorder=4,
+                    arrowprops=dict(arrowstyle='-', color='black', lw=0.6,
+                                    shrinkA=0, shrinkB=0)
+                )
+            elif industry_name == 'evs' and mineral_name == 'Li':
+                # 图 d 左侧 Li 用短引线指向对应节点。
+                ax.annotate(
+                    mineral_name,
+                    xy=(x_start - node_width / 2, y_center),
+                    xytext=(x_start - 0.035, max(y_center + 0.008, 0.008)),
+                    fontsize=7, va='center', ha='right', color='black',
+                    family='Arial', zorder=4,
+                    arrowprops=dict(arrowstyle='-', color='black', lw=0.6,
+                                    shrinkA=0, shrinkB=0)
+                )
+            else:
+                ax.text(x_start - 0.02, y_center, mineral_name,
+                        fontsize=7, va='center', ha='right', color='black',
+                        family='Arial', zorder=4)
 
     if years[-1] in mineral_y_positions:
         for mineral_name, pos_info in mineral_y_positions[years[-1]].items():
             y_center = pos_info['y_center']
-            ax.text(x_end + 0.02, y_center, mineral_name,
+            if industry_name == 'wind' and mineral_name in {'Fe', 'Al'}:
+                # 图 c 中 Fe 和 Al 的节点很薄，用短引线错开标注以避免重叠。
+                label_y = {'Fe': 0.018, 'Al': 0.006}[mineral_name]
+                ax.annotate(
+                    mineral_name,
+                    xy=(x_end + node_width / 2, y_center),
+                    xytext=(x_end + 0.035, label_y),
                     fontsize=7, va='center', ha='left', color='black',
-                    family='Arial', zorder=4)
+                    family='Arial', zorder=4,
+                    arrowprops=dict(arrowstyle='-', color='black', lw=0.6,
+                                    shrinkA=0, shrinkB=0)
+                )
+            elif industry_name == 'solar' and mineral_name == 'Se':
+                # 图 b 右侧 Se 用短引线指向对应节点。
+                ax.annotate(
+                    mineral_name,
+                    xy=(x_end + node_width / 2, y_center),
+                    xytext=(x_end + 0.035, max(y_center + 0.008, 0.008)),
+                    fontsize=7, va='center', ha='left', color='black',
+                    family='Arial', zorder=4,
+                    arrowprops=dict(arrowstyle='-', color='black', lw=0.6,
+                                    shrinkA=0, shrinkB=0)
+                )
+            else:
+                ax.text(x_end + 0.02, y_center, mineral_name,
+                        fontsize=7, va='center', ha='left', color='black',
+                        family='Arial', zorder=4)
 
     # === 坐标轴设置 ===
     ax.set_xlim(0, 1)

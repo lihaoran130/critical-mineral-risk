@@ -1,8 +1,3 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 import matplotlib
 matplotlib.use('Agg')  # 必须放在 pyplot 前
 
@@ -40,7 +35,7 @@ plt.rcParams.update({
 # 读取数据
 # =========================================================
 df = pd.read_excel(
-    "data/processed/初步结果/贸易量风险合并结果-合并标准化.xlsx",
+    "data/processed/贸易量风险合并结果-合并标准化.xlsx",
     sheet_name='Sheet1'
 )
 
