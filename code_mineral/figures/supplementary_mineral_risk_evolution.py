@@ -1,8 +1,3 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
@@ -24,13 +19,13 @@ from matplotlib.ticker import MaxNLocator
 # =================== USER CONFIG ===================
 DATA_PATH = r"data/processed/贸易量风险合并结果-合并标准化.xlsx"
 SHEET = "Sheet1"
-OUT_DIR = r"data/processed"
+OUT_DIR = r"outputs/figures"
 OUT_BASE = "图1附图矿产风险演变"
 
 COLUMN_MAP = {
     "mineral": "MineralHS",
     "year": "year",
-    "risk": "RISK",
+    "risk": "RISKnew",
     "name": "Mineral",
     "category": None,
 }

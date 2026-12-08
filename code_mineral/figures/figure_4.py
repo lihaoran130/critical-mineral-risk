@@ -1,8 +1,3 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 """将情景1–4绘制为 Nature Communications 风格的 2×2 极坐标合图。
 
 运行前只需检查 INPUT_DIR 和四个 Excel 文件名是否与本机一致。
@@ -37,7 +32,7 @@ INDUSTRY_LABELS = {"solar": "Solar ER", "wind": "Wind ER", "evs": "EVs ER"}
 INDUSTRY_COLORS = {"solar": "#F3B35E", "wind": "#83B7D1", "evs": "#9BCB78"}
 SOLAR = [8112, 280490, 261610, 280450, 2609, 8107, 2604, 250510, 2608, 2606, 2603, 2601, 2607]
 WIND = [2610, 2605, 2613, 2846, 2602, 2608, 2606, 2603, 2601, 2607]
-EVS = [2504, 283691, 2614, 2846, 2602, 2604, 250510, 2606, 2603, 2601, 2607]
+EVS = [2504, 283691, 2614, 2846, 2602, 2604, 2605, 250510, 2606, 2603, 2601, 2607]
 INDUSTRY_MAP = {}
 for code in SOLAR:
     INDUSTRY_MAP.setdefault(code, set()).add("solar")

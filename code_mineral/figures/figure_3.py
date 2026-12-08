@@ -1,8 +1,3 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 # -*- coding: utf-8 -*-
 import os
 import math
@@ -14,6 +9,7 @@ import matplotlib.font_manager as fm
 from matplotlib.colorbar import ColorbarBase
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.lines import Line2D
+from matplotlib.ticker import FuncFormatter
 from shapely.geometry import Point
 
 # ── 全局样式 ───────────────────────────────────────
@@ -42,12 +38,12 @@ times_font = fm.FontProperties(family='Arial', size=TEXT_SIZE)
 base_input    = 'data/processed/'
 output_folder = 'outputs/figures/'
 world_geojson_path = (
-    'data/raw/world_boundaries/全球.geojson'
+    'data/raw/world_boundaries/world.geojson'
 )
 border_geojson_path = (
-    'data/raw/world_boundaries/全球国界.geojson'
+    'data/raw/world_boundaries/borders.geojson'
 )
-iso3_path = os.path.join(base_input, '国家ISO3.xlsx')
+iso3_path = 'data/raw/country_codes.xlsx'
 
 # ── 世界地图（方案 A：新 GeoJSON + Excel ISO3 对应关系） ─────────
 world = gpd.read_file(world_geojson_path)
@@ -142,7 +138,7 @@ hs2name = (risk_data.drop_duplicates('MineralHS')[['MineralHS','Mineral']]
 industry_configs = {
     'solar': {'risk_file':'solar_国家风险.xlsx', 'hs_set':{8112,280490,261610,280450,2609,8107,2604,250510,2608,2606,2603,2601,2607}, 'bg_color':'darkorange'},
     'wind':  {'risk_file':'wind_国家风险.xlsx',  'hs_set':{2610,2605,2613,2846,2602,2608,2606,2603,2601,2607}, 'bg_color':'seagreen'},
-    'evs':   {'risk_file':'evs_国家风险.xlsx',   'hs_set':{2504,283691,2614,2846,2602,2604,250510,2606,2603,2601,2607}, 'bg_color':'steelblue'},
+    'evs':   {'risk_file':'evs_国家风险.xlsx',   'hs_set':{2504,283691,2614,2846,2602,2604,2605,250510,2606,2603,2601,2607}, 'bg_color':'steelblue'},
 }
 ALL_MINERAL_HS = {
     8112, 280490, 261610, 280450, 2609, 8107, 2604, 250510, 2608,
@@ -154,7 +150,11 @@ RISK_COLUMNS = [
     'Bilateral_pattern',
 ]
 scatter_colors = {'solar':'darkorange','wind':'seagreen','evs':'steelblue'}
-minerals = risk_data['Mineral'].unique()
+MINERAL_COLOR_ORDER = [
+    'Co', 'Si', 'Gr', 'Ga+', 'RE', 'Cr', 'Li', 'Sn', 'Al', 'Ag', 'Ni',
+    'Te', 'Fe', 'Mn', 'Ti', 'Se', 'Cu', 'Mo', 'Cd', 'Zn', 'Pb'
+]
+minerals = MINERAL_COLOR_ORDER
 c1 = plt.get_cmap('tab20').colors; c2 = plt.get_cmap('tab20b').colors
 combined = list(c1) + list(c2)
 mineral_colors = {m: combined[i % len(combined)] for i,m in enumerate(minerals)}
@@ -447,9 +447,11 @@ for iso, (fx, fy) in zip(top16, pos):
     ax_ins.set_xticks(range(len(pairs)))
     ax_ins.set_xticklabels(labels, rotation=45, ha='right', fontsize=TEXT_SIZE)
     ax_ins.set_ylim(0, 1)
-    ax_ins.set_yticks([0, 0.3, 0.6])
-    # ★ 修改点：柱状图左轴标签改为 "Share of total risk"
-    ax_ins.set_ylabel('Share of total risk(%)', fontsize=TEXT_SIZE)
+    ax_ins.set_yticks([0, 0.5, 1.0])
+    ax_ins.yaxis.set_major_formatter(
+        FuncFormatter(lambda value, position: f'{value * 100:.0f}')
+    )
+    ax_ins.set_ylabel('Share of total risk (%)', fontsize=TEXT_SIZE)
     ax_ins.set_title(iso, fontsize=TEXT_SIZE)
     for sp in ['top', 'right']:
         ax_ins.spines[sp].set_visible(False)
@@ -506,7 +508,16 @@ for iso, (fx, fy) in zip(top16, pos):
         "",
         xy=(ctr.x, ctr.y), xycoords='data',
         xytext=(fx1, fy1), textcoords=fig.transFigure,
-        arrowprops=dict(arrowstyle='-', color='gray', linewidth=0.6)
+        arrowprops=dict(
+            arrowstyle='-',
+            connectionstyle='arc3,rad=0',
+            linestyle='-',
+            color='gray',
+            linewidth=0.6,
+            shrinkA=0,
+            shrinkB=0,
+            zorder=5
+        )
     )
 
 # 全局矿产图例

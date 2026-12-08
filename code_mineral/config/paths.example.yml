@@ -1,13 +1,14 @@
-# Copy this file to paths.yml only if you need to override repository-relative paths.
+# Input and output locations used by the release scripts (reference manifest).
 raw_data_dir: data/raw
 processed_data_dir: data/processed
 output_dir: outputs
 figure_output_dir: outputs/figures
-trade_master_file: data/raw/trade_data_master.xlsx
+wits_archive_dir: data/raw/wits
+trade_master_file: data/processed/贸易数据总.csv
 icrg_file: data/raw/ICRG.xlsx
 distance_file: data/raw/country_capital_distances.txt
 policy_scenario_file: data/raw/policy_scenarios.xlsx
-hs_mineral_mapping_file: data/raw/hs_mineral_mapping.xlsx
 country_code_file: data/raw/country_codes.xlsx
-world_shapefile: data/raw/world_boundaries/world.shp
+world_geojson: data/raw/world_boundaries/world.geojson
+border_geojson: data/raw/world_boundaries/borders.geojson
 flag_directory: data/raw/circle_flags/flags

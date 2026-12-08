@@ -1,15 +1,8 @@
 # ================================================================
 # Figure 5 | Independent all-in-one R script
-# Panel order: a IRN, b CHN, c CHL, d ZAR
+# Panel order: a IRN, b CHN, c IDN, d ZAR
 # No source()/execution of any former plotting scripts is required.
 # ================================================================
-
-script_arg <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
-if (length(script_arg) == 1) {
-  script_path <- normalizePath(sub("^--file=", "", script_arg), mustWork = TRUE)
-  repository_root <- normalizePath(file.path(dirname(script_path), ".."), mustWork = TRUE)
-  setwd(repository_root)
-}
 
 # install.packages(c("readxl", "dplyr", "tidyr", "tibble", "ggplot2",
 #                    "ggimage", "ggnewscale", "patchwork", "cowplot", "svglite", "ragg"))
@@ -29,11 +22,11 @@ library(patchwork)
 library(cowplot)
 
 # ---------------------------- Paths ----------------------------
-high_risk_file <- file.path("data", "processed", "情景1_高风险国家_new_算数平均分母不变.xlsx")
-full_break_file <- file.path("data", "processed", "情景2_完全中断new-算术平均分母不变.xlsx")
-flags_dir <- file.path("data", "raw", "circle_flags", "flags")
-dir.create(file.path("outputs", "figures"), recursive = TRUE, showWarnings = FALSE)
-output_stem <- file.path("outputs", "figures", "Figure5_CMSD")
+high_risk_file <- "data/processed/情景1_高风险国家_new_算数平均分母不变.xlsx"
+full_break_file <- "data/processed/情景2_完全中断new-算术平均分母不变.xlsx"
+flags_dir <- "data/raw/circle_flags/flags"
+historical_file <- file.path(dirname(full_break_file), "图5真实情景2.xlsx")
+output_stem <- "outputs/figures/Figure5_分母不变算数平均"
 
 stopifnot(file.exists(high_risk_file), file.exists(full_break_file), dir.exists(flags_dir))
 dir.create(dirname(output_stem), recursive = TRUE, showWarnings = FALSE)
@@ -41,6 +34,10 @@ dir.create(dirname(output_stem), recursive = TRUE, showWarnings = FALSE)
 # Read each workbook only once.
 data_high_risk <- read_excel(high_risk_file)
 data_full_break <- read_excel(full_break_file)
+data_idn_2019 <- read_excel(historical_file, sheet = "Disruption_Result") |>
+  filter(country == "IDN", as.character(mineral) == "2604", percent == 1,
+         grepl("2019", scenario))
+if (nrow(data_idn_2019) != 1L) stop("Expected one 2019 IDN nickel disruption row.")
 
 # --------------------- Shared visual vocabulary -----------------
 # IRN industry mapping and legend are used for the complete figure.
@@ -48,7 +45,7 @@ solar_hs <- c("8112", "280490", "261610", "280450", "2609", "8107", "2604",
               "250510", "2608", "2606", "2603", "2601", "2607")
 wind_hs  <- c("2610", "2605", "2613", "2846", "2602", "2608", "2606",
               "2603", "2601", "2607")
-evs_hs   <- c("2504", "283691", "2614", "2846", "2602", "2604", "250510",
+evs_hs   <- c("2504", "283691", "2614", "2846", "2602", "2604", "2605", "250510",
               "2606", "2603", "2601", "2607")
 
 industry_hs <- list(solar = solar_hs, wind = wind_hs, evs = evs_hs)
@@ -75,7 +72,7 @@ continent_members <- list(
   Europe = c("DEU","ITA","FRA","GBR","ESP","NLD","AUT","CHE","SWE","DNK","NOR",
              "FIN","RUS","UKR","HUN","CZE","PRT","GRC","ROU","ROM","BGR","HRV",
              "SVN","SVK","LTU","LVA","EST","IRL","LUX","MLT","CYP","POL","BEL",
-             "MDA","MNT","SER"),
+             "MDA","MNT","SER","MKD"),
   `North America` = c("USA","CAN","MEX","CRI","PAN","GTM","NIC","HND","SLV","BLZ",
                       "JAM","CUB","DOM","HTI","TTO","BHS","BRB","LCA","GRD","VCT",
                       "ATG","KNA","DMA"),
@@ -93,7 +90,7 @@ iso3_to_flag <- c(
   GBR="gb",ESP="es",CAN="ca",BRA="br",AUS="au",NLD="nl",MEX="mx",TUR="tr",
   IDN="id",THA="th",POL="pl",BEL="be",VNM="vn",TWN="tw",AUT="at",CHL="cl",
   CHE="ch",SWE="se",DNK="dk",NOR="no",FIN="fi",SGP="sg",MYS="my",PHL="ph",
-  IRN="ir",ARE="ae",SAU="sa",EGY="eg",ZAF="za",ZAR="za",RUS="ru",UKR="ua",
+  IRN="ir",ARE="ae",SAU="sa",EGY="eg",ZAF="za",ZAR="cd",RUS="ru",UKR="ua",
   HUN="hu",CZE="cz",PRT="pt",GRC="gr",ROU="ro",ROM="ro",BGR="bg",HRV="hr",
   SVN="si",SVK="sk",LTU="lt",LVA="lv",EST="ee",IRL="ie",LUX="lu",MLT="mt",
   CYP="cy",QAT="qa",KAZ="kz",GEO="ge",UZB="uz",AZE="az",ARM="am",PAK="pk",
@@ -105,7 +102,7 @@ iso3_to_flag <- c(
   PER="pe",COL="co",VEN="ve",ECU="ec",BOL="bo",PRY="py",URY="uy",ARG="ar",
   CRI="cr",PAN="pa",GTM="gt",NIC="ni",HND="hn",SLV="sv",BLZ="bz",JAM="jm",
   CUB="cu",DOM="do",HTI="ht",TTO="tt",BHS="bs",BRB="bb",LCA="lc",GRD="gd",
-  VCT="vc",ATG="ag",KNA="kn",DMA="dm",MDA="md",MNT="me",SER="rs"
+  VCT="vc",ATG="ag",KNA="kn",DMA="dm",MDA="md",MNT="me",SER="rs",MKD="mk"
 )
 
 # ----------------------- Panel specifications -------------------
@@ -128,30 +125,36 @@ specs <- list(
     ),
     threshold = 1e-5, exclude = c("CIV","NGA","NIC"), cap = FALSE,
     top_n = 25,
-    center_prefix = "CHN �� RE", center_industries = c("wind", "evs"),
-    title = "Impact of China's Rare Earth Supply Disruption on Wind and EV Industries (50% Scenario)",
+    center_prefix = "CHN · RE", center_industries = c("wind", "evs"),
+    title = "Impact of China's Rare Earth Supply Disruption on Wind and EV Industries (100% Scenario)",
     subtitle = "Countries ranked by total industry impact | Wind and EV industry composition",
     caption = "HS 2846 is counted separately in both wind and EV industries"
   ),
-  CHL = list(
-    source = "full", exporter = "CHL", percent = 1, mineral = "283691",
-    lookup = tibble(industry = factor("evs", levels = industry_levels), mineral = "283691"),
-    threshold = 1e-5, exclude = c("CIV","NGA","NIC"), cap = FALSE,
+  IDN = list(
+    source = "historical", exporter = "IDN", percent = 1, mineral = "2604",
+    lookup = tibble(
+      industry = factor(c("solar", "evs"), levels = industry_levels),
+      mineral = c("2604", "2604")
+    ),
+    threshold = 1e-9, exclude = character(), cap = FALSE,
     top_n = 25,
-    center_prefix = "CHL �� Li", center_industries = "evs",
-    title = "Impact of Chile's Lithium Supply Disruption on the EV Industry (100% Scenario)",
-    subtitle = "Countries ranked by EV industry impact",
-    caption = "HS 283691 is assigned to the EV industry"
+    center_prefix = "IDN · Ni", center_industries = c("solar", "evs"),
+    title = "Indonesia's Nickel Ore Export Disruption (2019 Baseline)",
+    subtitle = "Complete export disruption | Solar and EV industry impacts",
+    caption = "HS 2604 is counted separately in solar and EV industries"
   ),
   ZAR = list(
     source = "full", exporter = "ZAR", percent = 1, mineral = "2605",
-    lookup = tibble(industry = factor("wind", levels = industry_levels), mineral = "2605"),
+    lookup = tibble(
+      industry = factor(c("wind", "evs"), levels = industry_levels),
+      mineral = c("2605", "2605")
+    ),
     threshold = 1e-5, exclude = c("CIV","NGA","NIC"), cap = TRUE,
     top_n = 25,
-    center_prefix = "ZAF �� Co", center_industries = "wind",
-    title = "Impact of South Africa's Mineral 2605 Supply Disruption on the Wind Industry (100% Scenario)",
-    subtitle = "Countries ranked by wind industry impact",
-    caption = "HS 2605 is assigned to the wind industry | Values are capped at 100%"
+    center_prefix = "ZAR · Co", center_industries = c("wind", "evs"),
+    title = "Impact of the Democratic Republic of the Congo's Cobalt Supply Disruption on Wind and EV Industries (100% Scenario)",
+    subtitle = "Countries ranked by total industry impact | Wind and EV industry composition",
+    caption = "HS 2605 is counted separately in both wind and EV industries | Values are capped at 100%"
   )
 )
 
@@ -198,7 +201,7 @@ make_center_labels <- function(prefix, industry_er) {
     `1` = 0.18,
     numeric()
   )
-
+  
   list(
     header = tibble(x = 0, y = if (n_er == 3) 0.62 else if (n_er == 2) 0.54 else 0.48,
                     label = prefix),
@@ -214,14 +217,15 @@ make_center_labels <- function(prefix, industry_er) {
 }
 
 prepare_panel_data <- function(spec) {
-  raw <- if (spec$source == "high") data_high_risk else data_full_break
+  raw <- switch(spec$source, high = data_high_risk, full = data_full_break,
+                historical = data_idn_2019)
   raw <- raw |> mutate(mineral = as.character(mineral)) |>
     filter(country == spec$exporter)
   if (!is.null(spec$percent)) raw <- raw |> filter(percent == spec$percent)
   if (!is.null(spec$mineral)) raw <- raw |> filter(mineral == spec$mineral)
   if (!nrow(raw)) stop("No data after filtering for ", spec$exporter)
   if (ncol(raw) < 8) stop("Expected destination-country columns from column 8 onward.")
-
+  
   destination_cols <- names(raw)[8:ncol(raw)]
   industry_data <- raw |>
     select(mineral, all_of(destination_cols)) |>
@@ -234,7 +238,7 @@ prepare_panel_data <- function(spec) {
     pivot_longer(-industry, names_to = "country", values_to = "impact") |>
     filter(impact > spec$threshold) |>
     mutate(impact = if (spec$cap) pmin(impact, 1) else impact)
-
+  
   totals <- industry_data |>
     filter(!country %in% spec$exclude) |>
     group_by(country) |>
@@ -243,7 +247,7 @@ prepare_panel_data <- function(spec) {
     slice_head(n = spec$top_n) |>
     mutate(id = row_number())
   if (!nrow(totals)) stop("No positive destination impacts for ", spec$exporter)
-
+  
   stacked <- totals |>
     left_join(industry_data, by = "country") |>
     mutate(industry = factor(industry, levels = industry_levels)) |>
@@ -251,10 +255,10 @@ prepare_panel_data <- function(spec) {
     group_by(country) |>
     mutate(cumulative = cumsum(impact), start_impact = lag(cumulative, default = 0)) |>
     ungroup()
-
+  
   industry_er <- calculate_industry_er(raw, industry_hs, spec$center_industries)
   center_labels <- make_center_labels(spec$center_prefix, industry_er)
-
+  
   list(stacked = stacked, totals = totals, center_labels = center_labels)
 }
 
@@ -263,14 +267,14 @@ make_radial_panel <- function(spec, show_legend = FALSE) {
   inner <- 0.80; outer <- 2.30; flag_r <- 3.00
   n <- nrow(dat$totals)
   max_value <- max(dat$totals$total_impact, na.rm = TRUE) * 1.10
-
+  
   bars <- dat$stacked |>
     mutate(r0 = inner + start_impact / max_value * (outer - inner),
            r1 = inner + cumulative / max_value * (outer - inner)) |>
     group_by(country, industry, id, impact, r0, r1) |>
     group_modify(~ make_sector(.y$id, n, .y$r0, .y$r1, 0.30, 2)) |>
     ungroup()
-
+  
   backgrounds <- dat$totals |>
     mutate(continent = unname(continent_mapping[country]),
            continent = replace_na(continent, "Other"),
@@ -278,10 +282,10 @@ make_radial_panel <- function(spec, show_legend = FALSE) {
     group_by(country, id, continent, bg) |>
     group_modify(~ make_sector(.y$id, n, inner, outer + 0.15, 1, 24)) |>
     ungroup()
-
+  
   # Value-label placement differs by panel.
   if (spec$exporter == "IRN") {
-    # Panel a: label each industry segment separately, following ͼ5IRN.R.
+    # Panel a: label each industry segment separately, following 图5IRN.R.
     industry_offset <- c(solar = 0.14, wind = 0.31, evs = 0.48)
     labels <- dat$stacked |>
       mutate(
@@ -298,27 +302,30 @@ make_radial_panel <- function(spec, show_legend = FALSE) {
         text_angle = angle - 90
       ) |>
       filter(impact > 0)
-  } else if (spec$exporter == "CHN") {
-    # Panel b: keep both industry segments, but show only one value per country,
-    # while using the same staggered label positions as panel c.
-    chn_label_values <- dat$stacked |>
+  } else if (spec$exporter %in% c("CHN", "IDN", "ZAR")) {
+    # Shared minerals have two industry segments and one ER label per country.
+    stagger_labels <- spec$exporter == "CHN"
+    shared_mineral_label_values <- dat$stacked |>
       group_by(country) |>
       summarise(
         label_impact = first(impact),
         .groups = "drop"
       )
     labels <- dat$totals |>
-      left_join(chn_label_values, by = "country") |>
+      left_join(shared_mineral_label_values, by = "country") |>
       mutate(
         angle = 180 - 180 * (id - 0.5) / n,
         rad = angle * pi / 180,
         bar_end = inner + total_impact / max_value * (outer - inner),
-        label_track = rep(c(0L, 2L, 1L, 3L), length.out = n()),
-        label_offset = 0.08 + 0.13 * label_track,
+        label_track = if (stagger_labels)
+          rep(c(0L, 2L, 1L, 3L), length.out = n()) else 0L,
+        label_offset = if (stagger_labels)
+          0.08 + 0.13 * label_track else 0.09,
         r = bar_end + label_offset,
         x = r * cos(rad),
         y = r * sin(rad),
-        label = sprintf("%.2f%%", label_impact * 100),
+        label = if_else(spec$exporter == "IDN" & label_impact < 0.00005,
+                        "<0.01%", sprintf("%.2f%%", label_impact * 100)),
         text_angle = angle - 90
       )
   } else {
@@ -327,40 +334,35 @@ make_radial_panel <- function(spec, show_legend = FALSE) {
         angle = 180 - 180 * (id - 0.5) / n,
         rad = angle * pi / 180,
         bar_end = inner + total_impact / max_value * (outer - inner),
-        # Panels b-c use four radial tracks; panel d stays on one track.
-        label_track = if (spec$exporter %in% c("CHN", "CHL"))
-          rep(c(0L, 2L, 1L, 3L), length.out = n()) else 0L,
-        label_offset = if (spec$exporter %in% c("CHN", "CHL"))
-          0.08 + 0.13 * label_track else 0.09,
-        r = bar_end + label_offset,
+        r = bar_end + 0.09,
         x = r * cos(rad),
         y = r * sin(rad),
         label = sprintf("%.2f%%", total_impact * 100),
         text_angle = angle - 90
       )
   }
-
+  
   country_labels <- dat$totals |>
     mutate(angle = 180 - 180 * (id - 0.5) / n,
            rad = angle * pi / 180,
            x = (outer + 0.25) * cos(rad), y = (outer + 0.25) * sin(rad),
            hjust = if_else(angle > 90, 1, 0),
            text_angle = if_else(angle > 90, angle - 180, angle))
-
+  
   flags <- dat$totals |>
     mutate(code = unname(iso3_to_flag[country]),
            angle = 180 - 180 * (id - 0.5) / n, rad = angle * pi / 180,
            x = flag_r * cos(rad), y = flag_r * sin(rad),
            image = file.path(flags_dir, paste0(code, ".svg"))) |>
     filter(!is.na(code), file.exists(image))
-
+  
   inner_arc <- tibble(angle = seq(0, 180, length.out = 181)) |>
     mutate(x = inner * cos(angle * pi / 180), y = inner * sin(angle * pi / 180))
-
+  
   # Invisible points create the IRN continent legend without changing the panel.
   legend_df <- tibble(continent = factor(names(continent_colors), levels = names(continent_colors)),
                       x = 0, y = 0)
-
+  
   center_layers <- c(
     list(
       geom_text(
@@ -381,7 +383,7 @@ make_radial_panel <- function(spec, show_legend = FALSE) {
       )
     })
   )
-
+  
   ggplot() +
     geom_polygon(data = backgrounds, aes(x, y, group = country, fill = bg),
                  colour = "white", linewidth = 0.18, show.legend = FALSE) +
@@ -436,7 +438,7 @@ if (!requireNamespace("ggnewscale", quietly = TRUE))
 # Extract exactly one shared legend from IRN before hiding all panel legends.
 p_irn <- make_radial_panel(specs$IRN, show_legend = TRUE)
 p_chn <- make_radial_panel(specs$CHN, show_legend = FALSE)
-p_chl <- make_radial_panel(specs$CHL, show_legend = FALSE)
+p_idn <- make_radial_panel(specs$IDN, show_legend = FALSE)
 p_zar <- make_radial_panel(specs$ZAR, show_legend = FALSE)
 
 shared_irn_legend <- cowplot::get_legend(
@@ -453,7 +455,7 @@ top_row <- cowplot::plot_grid(
 )
 
 bottom_row <- cowplot::plot_grid(
-  p_chl, p_zar,
+  p_idn, p_zar,
   ncol = 2, labels = c("c", "d"),
   label_fontfamily = "Arial", label_fontface = "bold", label_size = 9,
   label_x = 0.01, label_y = 0.96, hjust = 0, vjust = 1,

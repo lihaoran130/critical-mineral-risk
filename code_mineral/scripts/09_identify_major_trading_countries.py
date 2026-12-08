@@ -1,11 +1,7 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 import pandas as pd
 import os
 import networkx as nx
+
 
 # 定义矿产HS编码列表
 mineralHS_list_all = [2504, 2601, 2602, 2603, 2604, 2605, 2606, 2607, 2608, 2609, 2610, 2613, 2614, 2846, 8107, 8112,

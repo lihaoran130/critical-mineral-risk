@@ -1,8 +1,3 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
@@ -22,9 +17,12 @@ plt.rcParams['svg.fonttype'] = 'none'
 
 # 文件路径
 risk_data_file = (
-    'data/processed/初步结果/'
-    '贸易量风险合并结果-合并标准化.xlsx'
+    'data/processed/贸易量风险合并结果-合并标准化.xlsx'
 )
+classification_data_file = (
+    'data/processed/关键矿产前五进出口国及占比.xlsx'
+)
+CLASSIFICATION_YEARS = list(range(2019, 2024))
 
 # 读取数据
 risk_data = pd.read_excel(
@@ -44,65 +42,107 @@ hs2name = (
     .to_dict()
 )
 
-# 筛选2023年数据
-risk_2023 = risk_data[
-    risk_data['year'] == 2023
-].copy()
+# 提取2023年每种矿产的风险
+risk_2023 = (
+    risk_data[
+        risk_data['year'] == 2023
+    ]
+    .groupby('MineralHS', as_index=False)
+    .agg(
+        RISKnew=('RISKnew', 'mean'),
+        Mineral=('Mineral', 'first')
+    )
+)
 
-# 自定义排序与分组
-target_order = [
-    250510, 8112, 2504, 2613,
-    2610, 2605, 283691, 2846,
-    2606, 2601, 2602, 2604,
-    280450, 2614, 280490, 2603,
-    261610, 2608, 2609, 2607, 8107
-]
+# 按论文图1规则，根据2019—2023年前五大进出口国累计份额均值分类
+classification_source = pd.read_excel(
+    classification_data_file,
+    sheet_name='Sheet1'
+)
+annual_concentration = (
+    classification_source[
+        classification_source['year'].isin(CLASSIFICATION_YEARS)
+    ]
+    .groupby(['year', 'MineralHS', 'Flow'], as_index=False)['Share (%)']
+    .sum()
+)
+five_year_concentration = (
+    annual_concentration
+    .groupby(['MineralHS', 'Flow'], as_index=False)['Share (%)']
+    .mean()
+    .pivot(index='MineralHS', columns='Flow', values='Share (%)')
+)
 
+
+def classify_trade_structure(row):
+    if row['Export'] > 80 and row['Import'] > 80:
+        return 'Group 2'
+    if row['Export'] > row['Import'] and row['Import'] < 80:
+        return 'Group 1'
+    if row['Import'] > row['Export'] and row['Export'] < 80:
+        return 'Group 3'
+    raise ValueError(
+        f"无法分类：Export={row['Export']}, Import={row['Import']}"
+    )
+
+
+five_year_concentration['Group'] = five_year_concentration.apply(
+    classify_trade_structure,
+    axis=1
+)
+classification_map = five_year_concentration['Group'].to_dict()
+target_order = sorted(classification_map)
 group1 = {
-    250510, 8112, 2504, 2613
+    hs for hs, group in classification_map.items() if group == 'Group 1'
 }
-
 group2 = {
-    2610, 2605, 283691, 2846,
-    2606, 2601, 2602, 2604
+    hs for hs, group in classification_map.items() if group == 'Group 2'
 }
-
-group3 = set(target_order) - group1 - group2
+group3 = {
+    hs for hs, group in classification_map.items() if group == 'Group 3'
+}
 
 
 def assign_group(hs):
-    if hs in group1:
-        return 'Group 1'
-    elif hs in group2:
-        return 'Group 2'
-    else:
-        return 'Group 3'
+    return classification_map.get(hs)
 
 
 # 数据整理
-risk_merged = risk_2023.copy()
+risk_merged = risk_2023[
+    risk_2023['MineralHS'].isin(target_order)
+].copy()
 
-risk_merged['MineralHS'] = pd.Categorical(
-    risk_merged['MineralHS'],
-    categories=target_order,
-    ordered=True
+risk_merged['Group'] = (
+    risk_merged['MineralHS']
+    .map(assign_group)
+)
+
+group_order = {
+    'Group 1': 1,
+    'Group 2': 2,
+    'Group 3': 3
+}
+
+risk_merged['_group_order'] = (
+    risk_merged['Group']
+    .map(group_order)
 )
 
 risk_merged = (
     risk_merged
-    .dropna(subset=['MineralHS'])
-    .sort_values('MineralHS')
+    .dropna(subset=['MineralHS', 'Group', 'RISKnew'])
+    .sort_values(
+        ['_group_order', 'RISKnew'],
+        ascending=[True, False],
+        kind='mergesort'
+    )
+    .drop(columns=['_group_order'])
     .reset_index(drop=True)
 )
 
 risk_merged['Rank'] = np.arange(
     1,
     len(risk_merged) + 1
-)
-
-risk_merged['Group'] = (
-    risk_merged['MineralHS']
-    .map(assign_group)
 )
 
 risk_merged['Mineral'] = (
@@ -348,11 +388,11 @@ plt.tight_layout(
 
 # 保存图片
 plt.savefig(
-    'outputs/figures/'
-    '图1-三分类2023-仅风险.svg',
+    'outputs/figures/图1-三分类-2023年风险.svg',
     dpi=600,
     bbox_inches='tight'
 )
 
 # 展示图片
 plt.show()
+

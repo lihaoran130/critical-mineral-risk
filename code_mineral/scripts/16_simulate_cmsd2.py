@@ -1,8 +1,3 @@
-# Resolve all repository-relative data and output paths consistently.
-from pathlib import Path as _RepositoryPath
-import os as _repository_os
-_REPOSITORY_ROOT = _RepositoryPath(__file__).resolve().parents[1]
-_repository_os.chdir(_REPOSITORY_ROOT)
 import pandas as pd
 import networkx as nx
 import os
@@ -18,7 +13,10 @@ mineralHS_list = [
 # === 产业链分类，用于判断矿产所属产业 ===
 solar = [8112, 280490, 261610, 280450, 2609, 8107, 2604, 250510, 2608, 2606, 2603, 2601, 2607]
 wind  = [2610, 2605, 2613, 2846, 2602, 2608, 2606, 2603, 2601, 2607]
-evs   = [2504, 283691, 2614, 2846, 2602, 2604, 250510, 2606, 2603, 2601, 2607]
+evs = [
+    2504, 283691, 2614, 2846, 2602, 2604, 2605,
+    250510, 2606, 2603, 2601, 2607
+]
 
 # === 读取空间距离 ===
 countryedges = []
@@ -319,8 +317,7 @@ industry_df = pd.DataFrame(industry_rows)
 
 # === 导出结果 ===
 output_path = (
-    'data/processed/'
-    '情景2_完全中断new-算术平均分母不变.xlsx'
+    'data/processed/情景2_完全中断new-算术平均分母不变.xlsx'
 )
 
 with pd.ExcelWriter(output_path) as writer:
